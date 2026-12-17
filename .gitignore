@@ -1,0 +1,10 @@
+# Personal progress and work (stay on this computer)
+data/progress.json
+data/progress.json.*
+data/mydata.db
+projects/my_work/*
+!projects/my_work/README.txt
+
+# Python
+__pycache__/
+*.pyc

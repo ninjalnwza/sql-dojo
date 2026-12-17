@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL Dojo</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666;
+  --line: #e7e7e7; --axis: #c2c2c2; --accent: #257de0; --accent-strong: #1b64be; --on-accent: #ffffff;
+  --track: #cce3fd; --wash: #eef5fe; --code-bg: #f3f3f3;
+  --good: #0aac23; --good-text: #006c10; --crit: #dc3c3d; --warn: #fbb315;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c;
+    --line: #303030; --axis: #474747; --accent: #338ced; --accent-strong: #6aabf1; --on-accent: #ffffff;
+    --track: #0e3d7e; --wash: #142235; --code-bg: #242424;
+    --good: #0aac23; --good-text: #53c556; --crit: #dc3c3d; --warn: #fbb315;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+code, pre, textarea.sql, .mono { font-family: ui-monospace, "Cascadia Code", Consolas, "Courier New", monospace; }
+code, pre, textarea.sql, .mono { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 0.92em; }
+pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow: auto; font-size: 13px; line-height: 1.45; margin: 10px 0; }
+pre code { background: none; padding: 0; font-size: inherit; }
+a { color: var(--accent-strong); }
+h1 { font-size: 24px; margin: 0 0 4px; font-weight: 650; }
+h2 { font-size: 18px; margin: 26px 0 8px; font-weight: 650; }
+h3 { font-size: 15px; margin: 18px 0 6px; font-weight: 650; }
+p { margin: 8px 0; }
+.sub { color: var(--ink2); }
+header.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 4px; padding: 0 18px; height: 52px;
+  background: var(--surface); border-bottom: 1px solid var(--line); }
+header.top .brand { font-weight: 700; margin-right: 18px; letter-spacing: 0.2px; }
+header.top nav { display: flex; gap: 2px; flex: 1; flex-wrap: wrap; }
+header.top a.tab { padding: 6px 12px; border-radius: 7px; color: var(--ink2); text-decoration: none; font-weight: 550; }
+header.top a.tab:hover { background: var(--wash); color: var(--ink); }
+header.top a.tab.on { color: var(--ink); background: var(--wash); box-shadow: inset 0 -2px 0 var(--accent); }
+.shell { display: flex; align-items: flex-start; }
+main { flex: 1; min-width: 0; padding: 24px 28px 60px; max-width: 1280px; margin: 0 auto; }
+aside.schema { width: 340px; flex: none; position: sticky; top: 52px; height: calc(100vh - 52px); overflow: auto;
+  background: var(--surface); border-left: 1px solid var(--line); padding: 14px 14px 40px; display: none; }
+aside.schema.open { display: block; }
+aside.schema details { border-bottom: 1px solid var(--line); padding: 6px 0; }
+aside.schema summary { cursor: pointer; font-weight: 600; }
+aside.schema summary span { color: var(--ink2); font-weight: 400; font-size: 12px; }
+aside.schema .col { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 1px 0 1px 14px; }
+aside.schema .col i { color: var(--ink2); font-style: normal; font-size: 12px; white-space: nowrap; }
+button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); padding: 7px 14px; }
+button:hover { border-color: var(--accent); }
+button:disabled { opacity: 0.5; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+button.big { padding: 12px 22px; font-size: 16px; }
+button.ghost { border-color: transparent; background: none; color: var(--accent-strong); padding: 6px 8px; }
+button.ghost:hover { background: var(--wash); }
+button.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--wash); }
+kbd { font: 11px ui-monospace, Consolas, monospace; border: 1px solid var(--axis); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--ink2); }
+button.primary kbd { color: var(--on-accent); border-color: rgba(255, 255, 255, 0.55); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.tile .label { color: var(--ink2); font-size: 13px; }
+.tile .value { font-size: 30px; font-weight: 650; line-height: 1.2; margin-top: 2px; }
+.tile .foot { color: var(--ink2); font-size: 12.5px; }
+.meters { display: grid; grid-template-columns: minmax(180px, 1.5fr) minmax(120px, 2fr) auto auto; gap: 10px 16px; align-items: center; }
+.meters .name b { font-weight: 600; }
+.meters .name small { display: block; color: var(--ink2); font-size: 12.5px; }
+.meter { height: 8px; border-radius: 8px; background: var(--track); overflow: hidden; }
+.meter > i { display: block; height: 100%; background: var(--accent); border-radius: 8px; }
+.meters .fig { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink2); font-size: 13.5px; }
+.meters .fig b { color: var(--ink); }
+.meters .acts { white-space: nowrap; }
+.rowline { grid-column: 1 / -1; height: 1px; background: var(--line); }
+.chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 20px; border: 1px solid var(--axis); color: var(--ink2); white-space: nowrap; }
+.chip.due { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chip.ok { border-color: var(--good); color: var(--good-text); }
+.drillgrid { display: grid; grid-template-columns: minmax(320px, 5fr) minmax(0, 7fr); gap: 18px; align-items: start; }
+@media (max-width: 980px) { .drillgrid { grid-template-columns: 1fr; } .tiles { grid-template-columns: repeat(2, 1fr); } }
+.prompt { font-size: 15.5px; }
+.prompt p { margin: 10px 0; }
+textarea.sql { width: 100%; min-height: 230px; resize: vertical; padding: 12px; border-radius: 10px; border: 1px solid var(--axis);
+  background: var(--surface); color: var(--ink); font-size: 14px; line-height: 1.5; tab-size: 2; }
+textarea.sql:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+.bar .grow { flex: 1; }
+.tablewrap { overflow: auto; max-height: 380px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table.res { border-collapse: collapse; font-size: 13px; width: 100%; }
+table.res th { position: sticky; top: 0; background: var(--code-bg); text-align: left; padding: 5px 10px; font-weight: 600; white-space: nowrap; border-bottom: 1px solid var(--axis); }
+table.res td { padding: 4px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.res td.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.res td.null { color: var(--ink2); font-style: italic; }
+.meta { color: var(--ink2); font-size: 12.5px; margin: 4px 2px 0; }
+.box { border: 1px solid var(--line); border-left: 4px solid var(--axis); border-radius: 8px; padding: 10px 14px; margin: 10px 0; background: var(--surface); }
+.box.good { border-left-color: var(--good); }
+.box.bad { border-left-color: var(--crit); }
+.box.hint { border-left-color: var(--warn); }
+.box.info { border-left-color: var(--accent); }
+.box b.tag { margin-right: 6px; }
+.box ul { margin: 6px 0 0; padding-left: 20px; }
+.sessionbar { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.sessionbar .meter { flex: 1; }
+.flash { max-width: 760px; margin: 30px auto; }
+.flash .q { font-size: 20px; font-weight: 600; line-height: 1.4; }
+.flash .a { white-space: pre-wrap; font-size: 15.5px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.flash .a code, .flash .q code { font-size: 0.9em; }
+.split { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+.side button { display: block; width: 100%; text-align: left; margin-bottom: 6px; }
+.doc { max-width: 820px; }
+.doc table.md, table.md { border-collapse: collapse; margin: 10px 0; font-size: 14px; }
+table.md th, table.md td { border: 1px solid var(--line); padding: 5px 10px; text-align: left; vertical-align: top; }
+table.md th { background: var(--code-bg); }
+blockquote { margin: 10px 0; padding: 8px 14px; border-left: 4px solid var(--accent); background: var(--wash); border-radius: 0 8px 8px 0; }
+.list button.item { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 8px 6px; }
+.list button.item:hover { background: var(--wash); }
+.list .id { color: var(--ink2); font-variant-numeric: tabular-nums; }
+details.qa { border-bottom: 1px solid var(--line); padding: 7px 2px; }
+details.qa summary { cursor: pointer; }
+details.qa div { white-space: pre-wrap; color: var(--ink2); padding: 6px 0 4px 16px; }
+input[type=number] { width: 64px; font: inherit; padding: 4px 6px; border: 1px solid var(--axis); border-radius: 6px; background: var(--surface); color: var(--ink); }
+select { font: inherit; padding: 6px 8px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.center { text-align: center; }
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">SQL Dojo</span>
+  <nav id="nav"></nav>
+  <button id="schemaBtn" title="Show or hide the table list">Schema</button>
+</header>
+<div class="shell">
+  <main id="view"><p class="sub">Loading ...</p></main>
+  <aside class="schema" id="schema"></aside>
+</div>
+
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const TABS = [["today", "Today"], ["drills", "Drills"], ["cards", "Cards"], ["lessons", "Lessons"], ["play", "Playground"], ["projects", "Projects"]];
+const RATING = ["Again", "Hard", "Good", "Easy"];
+let S = null;            // server state
+let session = null;      // { items, i }
+let keyHandler = null;   // per-view keyboard handler
+let schemaCache = {};
+let playDb = "practice.db";
+const drafts = {};
+
+async function api(path, body) {
+  const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(() => ({ error: "Bad response from the server" }));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+async function refresh() { S = await api("/api/state"); return S; }
+
+// ---------------------------------------------------------------- small renderers
+function inline(t) {
+  return esc(t)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+}
+function paras(t) { return t.split(/\n\s*\n/).map(p => "<p>" + inline(p).replace(/\n/g, "<br>") + "</p>").join(""); }
+function md(src) {
+  const L = src.replace(/\r/g, "").split("\n"), out = [];
+  const special = /^(#{1,4}\s|```|\||>\s?|\s*[-*]\s+|\s*\d+\.\s+)/;
+  let i = 0;
+  const listItems = re => {
+    const items = [];
+    while (i < L.length && re.test(L[i])) {
+      let t = L[i].replace(re, ""); i++;
+      while (i < L.length && /^\s{2,}\S/.test(L[i]) && !/^\s*([-*]|\d+\.)\s+/.test(L[i])) t += " " + L[i++].trim();
+      items.push("<li>" + inline(t) + "</li>");
+    }
+    return items.join("");
+  };
+  while (i < L.length) {
+    const l = L[i]; let m;
+    if (/^```/.test(l)) { const b = []; i++; while (i < L.length && !/^```/.test(L[i])) b.push(L[i++]); i++; out.push("<pre><code>" + esc(b.join("\n")) + "</code></pre>"); continue; }
+    if ((m = l.match(/^(#{1,4})\s+(.*)/))) { out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); i++; continue; }
+    if (/^\|/.test(l)) {
+      const rows = []; while (i < L.length && /^\|/.test(L[i])) rows.push(L[i++]);
+      const cells = r => r.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+      const body = rows.slice(/^\|[\s:|-]+$/.test(rows[1] || "") ? 2 : 1);
+      out.push('<table class="md"><thead><tr>' + cells(rows[0]).map(c => `<th>${inline(c)}</th>`).join("") + "</tr></thead><tbody>" +
+        body.map(r => "<tr>" + cells(r).map(c => `<td>${inline(c)}</td>`).join("") + "</tr>").join("") + "</tbody></table>");
+      continue;
+    }
+    if (/^\s*[-*]\s+/.test(l)) { out.push("<ul>" + listItems(/^\s*[-*]\s+/) + "</ul>"); continue; }
+    if (/^\s*\d+\.\s+/.test(l)) { out.push("<ol>" + listItems(/^\s*\d+\.\s+/) + "</ol>"); continue; }
+    if (/^>\s?/.test(l)) { const b = []; while (i < L.length && /^>\s?/.test(L[i])) b.push(L[i++].replace(/^>\s?/, "")); out.push("<blockquote>" + inline(b.join(" ")) + "</blockquote>"); continue; }
+    if (!l.trim()) { i++; continue; }
+    const b = []; while (i < L.length && L[i].trim() && !special.test(L[i])) b.push(L[i++]);
+    out.push("<p>" + inline(b.join(" ")) + "</p>");
+  }
+  return out.join("\n");
+}
+function table(res) {
+  if (res.error) return box("bad", "Error", esc(res.error));
+  if (!res.columns || !res.columns.length) return box("info", "Ran", esc(res.message || "No result set."));
+  const num = res.columns.map((_, i) => res.rows.length > 0 && res.rows.every(r => r[i] === null || typeof r[i] === "number"));
+  const head = res.columns.map(c => `<th>${esc(c)}</th>`).join("");
+  const body = res.rows.map(r => "<tr>" + r.map((v, i) => v === null ? '<td class="null">NULL</td>' : `<td class="${num[i] ? "num" : ""}">${esc(v)}</td>`).join("") + "</tr>").join("");
+  const more = res.total > res.rows.length ? `, showing the first ${res.rows.length}` : "";
+  return `<div class="tablewrap"><table class="res"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>
+    <div class="meta">${res.total.toLocaleString()} row${res.total === 1 ? "" : "s"}${more}${res.ms !== undefined ? " · " + res.ms + " ms" : ""}</div>`;
+}
+function box(kind, tag, html) {
+  const icon = { good: "✓", bad: "✗", hint: "💡", info: "ℹ" }[kind] || "";
+  return `<div class="box ${kind}"><b class="tag">${icon} ${esc(tag)}</b>${html}</div>`;
+}
+function dueText(d) {
+  if (!d.due) return "";
+  const days = Math.round((new Date(d.due) - new Date(S.today)) / 864e5);
+  return days <= 0 ? "due now" : days === 1 ? "tomorrow" : `in ${days} days`;
+}
+function chip(d) {
+  if (d.status === "due") return '<span class="chip due">Review due</span>';
+  if (d.status === "mastered") return `<span class="chip ok">✓ Mastered · ${dueText(d)}</span>`;
+  if (d.status === "learning") return `<span class="chip">${d.solved_ever === false ? "Retry" : "Next"} ${dueText(d)}</span>`;
+  if (d.status === "skipped") return '<span class="chip">Skipped</span>';
+  return '<span class="chip">New</span>';
+}
+function sqlEditor(ta, onRun, onCheck) {
+  ta.addEventListener("keydown", e => {
+    if (e.key === "Tab" && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      const s = ta.selectionStart, t = ta.selectionEnd;
+      ta.value = ta.value.slice(0, s) + "  " + ta.value.slice(t);
+      ta.selectionStart = ta.selectionEnd = s + 2;
+    } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      (e.shiftKey && onCheck ? onCheck : onRun)();
+    }
+  });
+}
+
+// ---------------------------------------------------------------- routing
+function route() {
+  const h = (location.hash || "#today").slice(1).split("/");
+  return { name: h[0] || "today", arg: h.slice(1).map(decodeURIComponent).join("/") };
+}
+function go(name, arg) { const h = "#" + name + (arg !== undefined ? "/" + encodeURIComponent(arg) : ""); if (location.hash === h) render(); else location.hash = h; }
+window.addEventListener("hashchange", render);
+document.addEventListener("keydown", e => { if (keyHandler && !e.target.closest("textarea, input, select")) keyHandler(e); });
+
+async function render() {
+  const r = route();
+  keyHandler = null;
+  $("#nav").innerHTML = TABS.map(([k, t]) => `<a class="tab ${r.name === k || (k === "today" && r.name === "session") || (k === "drills" && r.name === "drill") ? "on" : ""}" href="#${k}">${t}</a>`).join("");
+  const el = $("#view");
+  try {
+    if (r.name === "session" && session) return renderSession(el);
+    if (r.name === "drills") return renderDrills(el);
+    if (r.name === "drill") return renderDrill(el, r.arg, { standalone: true });
+    if (r.name === "cards") return renderCards(el);
+    if (r.name === "lessons") return renderLessons(el, r.arg);
+    if (r.name === "play") return renderPlay(el);
+    if (r.name === "projects") return renderProjects(el, r.arg);
+    return renderToday(el);
+  } catch (err) {
+    el.innerHTML = box("bad", "Problem", esc(err.message) + '<p class="sub">Is the SQL Dojo window (the black terminal window) still open?</p>');
+  }
+}
+
+// ---------------------------------------------------------------- Today
+async function renderToday(el) {
+  await refresh();
+  const q = S.queue, st = S.stats;
+  const n = q.cards.length + q.drills_due.length + q.drills_new.length;
+  const minutes = Math.max(1, Math.round(q.cards.length * 0.3 + q.drills_due.length * 3 + q.drills_new.length * 5));
+  const done = st.done_today;
+  const didToday = done.drill_reviews + done.new_drills + done.card_reviews + done.new_cards;
+  const allSolved = st.new_left === 0;
+  let cta;
+  if (n > 0) {
+    cta = `<button class="primary big" id="start">Start today's session</button>
+      <span class="sub">&nbsp; ${q.cards.length} card${q.cards.length === 1 ? "" : "s"}, ${q.drills_due.length} drill review${q.drills_due.length === 1 ? "" : "s"}, ${q.drills_new.length} new drill${q.drills_new.length === 1 ? "" : "s"} · about ${minutes} min</span>`;
+  } else {
+    cta = box("good", "Done for today", ` Nothing else is due. ${allSolved ? "Every drill has been started: work on a project." : "Stopping here is fine; spacing is what makes it stick."}
+      <div class="bar">${allSolved ? "" : '<button id="more">Add 3 more new drills</button>'}<button onclick="go('projects')">Open projects</button></div>`);
+  }
+  const rows = S.levels.map(l => `
+    <div class="name"><b>${l.id}. ${esc(l.name)}</b><small>${esc(l.focus)}</small></div>
+    <div class="meter" role="img" aria-label="${l.solved} of ${l.total} drills solved"><i style="width:${100 * l.solved / l.total}%"></i></div>
+    <div class="fig"><b>${l.solved}</b> / ${l.total} solved${l.mastered ? ` · ${l.mastered} mastered` : ""}${l.skipped ? " · skipped" : ""}</div>
+    <div class="acts"><button class="ghost" onclick="go('lessons', ${l.id})">Lesson</button><button class="ghost" onclick="go('drills', ${l.id})">Drills</button><button class="ghost" data-skip="${l.id}" data-on="${l.skipped ? 0 : 1}">${l.skipped ? "Unskip" : "Skip"}</button></div>
+    <div class="rowline"></div>`).join("");
+  el.innerHTML = `
+    <h1>Today</h1>
+    <div class="sub">${new Date(S.today).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}${didToday ? ` · done so far: ${done.card_reviews + done.new_cards} cards, ${done.drill_reviews} drill reviews, ${done.new_drills} new drills` : ""}</div>
+    <div class="tiles">
+      <div class="tile"><div class="label">Reviews due</div><div class="value">${st.cards_due + st.drills_due_total}</div><div class="foot">${st.cards_due} cards, ${st.drills_due_total} drills</div></div>
+      <div class="tile"><div class="label">New drills today</div><div class="value">${q.drills_new.length}</div><div class="foot">${st.new_left} not started yet</div></div>
+      <div class="tile"><div class="label">Day streak</div><div class="value">${st.streak}</div><div class="foot">${st.streak === 1 ? "day" : "days"} in a row</div></div>
+      <div class="tile"><div class="label">Drills mastered</div><div class="value">${st.drills_mastered}</div><div class="foot">of ${st.drills_total} · ${st.drills_solved} solved at least once</div></div>
+    </div>
+    <div class="bar">${cta}</div>
+    <h2>Levels</h2>
+    <div class="card"><div class="meters">${rows}</div>
+      <p class="sub" style="margin:12px 0 0">Know a level already? Open its drills, solve the last two (the checkpoint) cold, then press Skip. Skipped levels unlock their cards but add no new drills.</p></div>
+    <h2>Daily load</h2>
+    <div class="card bar">
+      <label>New drills per day <input type="number" id="s1" min="0" max="20" value="${S.settings.new_drills_per_day}"></label>
+      <label>Drill reviews per day <input type="number" id="s2" min="0" max="30" value="${S.settings.max_drill_reviews}"></label>
+      <label>New cards per day <input type="number" id="s3" min="0" max="40" value="${S.settings.new_cards_per_day}"></label>
+      <button id="save">Save</button>
+      <span class="sub">Cards: ${st.cards_seen} of ${st.cards_total} in rotation, ${st.cards_mature} mature.</span>
+    </div>`;
+  if ($("#start")) $("#start").onclick = startSession;
+  if ($("#more")) $("#more").onclick = async () => { await api("/api/more", { n: 3 }); render(); };
+  $$("[data-skip]").forEach(b => b.onclick = async () => { await api("/api/skip", { level: +b.dataset.skip, skip: b.dataset.on === "1" }); render(); });
+  $("#save").onclick = async () => { await api("/api/settings", { new_drills_per_day: +$("#s1").value, max_drill_reviews: +$("#s2").value, new_cards_per_day: +$("#s3").value }); render(); };
+}
+
+// ---------------------------------------------------------------- Session
+async function startSession(onlyCards) {
+  await refresh();
+  const q = S.queue, items = [];
+  if (q.cards.length) {
+    const cards = await api("/api/cards?ids=" + q.cards.join(","));
+    cards.forEach(c => items.push({ type: "card", card: c }));
+  }
+  if (onlyCards !== true) {
+    q.drills_due.forEach(id => items.push({ type: "drill", id, review: true }));
+    const lessonShown = new Set();
+    q.drills_new.forEach(id => {
+      const lv = S.levels.find(l => l.id === +id.split(".")[0]);
+      if (!lv.lesson_read && !lessonShown.has(lv.id)) { lessonShown.add(lv.id); items.push({ type: "lesson", level: lv.id }); }
+      items.push({ type: "drill", id, review: false });
+    });
+  }
+  if (!items.length) return render();
+  session = { items, i: 0 };
+  go("session");
+}
+function sessionNext() { session.i++; render(); }
+async function renderSession(el) {
+  const s = session;
+  if (s.i >= s.items.length) {
+    session = null;
+    await refresh();
+    el.innerHTML = `<div class="flash card center"><h1>Session complete</h1>
+      <p class="sub">Reviews are scheduled automatically. The next ones appear when they are about to fade, not before.</p>
+      <div class="bar" style="justify-content:center"><button class="primary" onclick="go('today')">Back to Today</button></div></div>`;
+    return;
+  }
+  const it = s.items[s.i];
+  const bar = `<div class="sessionbar"><span class="sub">Item ${s.i + 1} of ${s.items.length}</span>
+    <div class="meter" role="img" aria-label="Session progress"><i style="width:${100 * s.i / s.items.length}%"></i></div>
+    <button class="ghost" id="endSession">End session</button></div>`;
+  el.innerHTML = bar + '<div id="item"></div>';
+  $("#endSession").onclick = () => { session = null; go("today"); };
+  const host = $("#item");
+  if (it.type === "card") return renderCard(host, it.card, rating => { if (rating === 0) s.items.push({ type: "card", card: it.card }); sessionNext(); });
+  if (it.type === "lesson") return renderLessonBody(host, it.level, `<div class="bar"><button class="primary" id="lessonDone">Start the drills</button></div>`, () => { $("#lessonDone").onclick = sessionNext; });
+  return renderDrill(host, it.id, { onDone: sessionNext, review: it.review });
+}
+
+// ---------------------------------------------------------------- Cards
+function renderCard(el, c, onDone) {
+  let shown = false;
+  const draw = () => {
+    el.innerHTML = `<div class="flash card">
+      <div class="sub">Recall card · Level ${c.level}${c.is_new ? " · new" : ""}</div>
+      <div class="q">${inline(c.q)}</div>
+      ${shown ? `<div class="a">${inline(c.a)}</div>
+        <div class="bar" style="margin-top:16px"><span class="sub">How well did you recall it?</span><span class="grow"></span>
+        ${RATING.map((r, i) => `<button data-r="${i}">${r} <kbd>${i + 1}</kbd></button>`).join("")}</div>`
+      : `<p class="sub" style="margin-top:14px">Say the answer out loud or type it somewhere first. Then check.</p>
+        <div class="bar"><button class="primary" id="show">Show answer <kbd>Space</kbd></button></div>`}
+    </div>`;
+    if (!shown) $("#show", el).onclick = reveal;
+    $$("[data-r]", el).forEach(b => b.onclick = () => rate(+b.dataset.r));
+  };
+  const reveal = () => { shown = true; draw(); };
+  const rate = async r => { keyHandler = null; await api("/api/rate", { type: "card", id: c.id, rating: r }); c.is_new = false; onDone(r); };
+  keyHandler = e => {
+    if (!shown && (e.key === " " || e.key === "Enter")) { e.preventDefault(); reveal(); }
+    else if (shown && ["1", "2", "3", "4"].includes(e.key)) rate(+e.key - 1);
+  };
+  draw();
+}
+async function renderCards(el) {
+  await refresh();
+  const cards = await api("/api/cards");
+  const st = S.stats;
+  const byLevel = S.levels.map(l => {
+    const mine = cards.filter(c => c.level === l.id);
+    const open = mine.some(c => c.unlocked);
+    return `<h3>${l.id}. ${esc(l.name)} <span class="sub" style="font-weight:400">· ${mine.length} cards${open ? "" : " · locked until you solve a drill in this level"}</span></h3>` +
+      (open ? mine.map(c => `<details class="qa"><summary>${inline(c.q)}</summary><div>${inline(c.a)}</div></details>`).join("") : "");
+  }).join("");
+  const n = S.queue.cards.length;
+  el.innerHTML = `<h1>Recall cards</h1>
+    <p class="sub">${st.cards_seen} of ${st.cards_total} in rotation · ${st.cards_due} due today · ${st.cards_mature} mature (interval of 3 weeks or more)</p>
+    <div class="bar">${n ? `<button class="primary" id="rev">Review ${n} card${n === 1 ? "" : "s"} now</button>` : '<span class="sub">No cards due right now.</span>'}</div>
+    <div class="card doc">${byLevel}</div>`;
+  if ($("#rev")) $("#rev").onclick = () => startSession(true);
+}
+
+// ---------------------------------------------------------------- Drills
+async function renderDrills(el, level) {
+  await refresh();
+  const focus = +route().arg || 0;
+  el.innerHTML = `<h1>Drills</h1><p class="sub">The daily session picks these for you. Open one directly to practise ahead or to test out of a level.</p>` +
+    S.levels.map(l => `<h2 id="lv${l.id}">${l.id}. ${esc(l.name)} <span class="sub" style="font-weight:400;font-size:14px">· ${l.solved} / ${l.total} solved</span></h2>
+      <div class="card list" style="padding:4px 12px">${S.drills.filter(d => d.level === l.id).map(d =>
+        `<button class="item" onclick="go('drill','${d.id}')"><span class="id">${d.id}</span><span>${esc(d.title)}</span><span>${chip(d)}</span></button>`).join("")}</div>`).join("");
+  if (focus && $("#lv" + focus)) $("#lv" + focus).scrollIntoView();
+}
+
+async function renderDrill(el, id, ctx) {
+  const d = await api("/api/drill?id=" + encodeURIComponent(id));
+  if (!S) await refresh();
+  const lv = S.levels.find(l => l.id === d.level);
+  let expected = "";
+  if (d.kind === "plan") {
+    expected = `<h3>How it is checked</h3><p class="sub">After your statement runs, the plan of this query must use your index:</p><pre><code>${esc(d.plan_query)}</code></pre>`;
+  } else {
+    expected = `<h3>${d.kind === "script" ? "After your statements, this check query must return" : "Expected result"}</h3>` +
+      (d.kind === "script" ? `<pre><code>${esc(d.verify)}</code></pre>` : "") + table({ ...d.expected, ms: undefined }) +
+      (d.kind === "query" ? `<div class="meta">${d.ordered ? "Row order is checked." : "Row order is not checked."} Column names are not checked; column order is.</div>` : "");
+  }
+  const tag = d.is_new ? "New drill" : d.status === "due" ? "Review" : "Practice";
+  el.innerHTML = `<div class="drillgrid">
+    <div class="card">
+      <div class="sub">${tag} · Level ${d.level}: ${esc(lv.name)} · ${d.id}</div>
+      <h1 style="margin-top:4px">${esc(d.title)}</h1>
+      <div class="prompt">${paras(d.prompt)}</div>
+      ${expected}
+      <div class="bar" style="margin-top:14px"><button id="hint">Hint</button><button id="reveal">Show solution</button>
+        <span class="sub" style="font-size:12.5px">A hint schedules the review sooner. Showing the solution counts as a miss.</span></div>
+      <div id="help"></div>
+    </div>
+    <div>
+      <textarea class="sql" id="sql" spellcheck="false" placeholder="${d.is_new ? "Write your SQL here" : "Write it from memory. No copy and paste."}"></textarea>
+      <div class="bar"><button id="run">Run <kbd>Ctrl</kbd> <kbd>Enter</kbd></button>
+        <button class="primary" id="check">Check answer <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Enter</kbd></button>
+        <span class="grow"></span><button class="ghost" id="skipDrill">${ctx.standalone ? "Back to list" : "Skip for now"}</button></div>
+      <div id="verdict"></div>
+      <div id="out"></div>
+    </div></div>`;
+  const ta = $("#sql");
+  ta.value = drafts[id] || "";
+  ta.oninput = () => { drafts[id] = ta.value; };
+  ta.focus();
+  const leave = () => ctx.standalone ? go("drills", d.level) : ctx.onDone();
+  $("#skipDrill").onclick = leave;
+  const run = async () => { $("#out").innerHTML = '<p class="sub">Running ...</p>'; $("#out").innerHTML = table(await api("/api/run", { sql: ta.value })); };
+  const showSolution = r => `<h3>Reference solution</h3><pre><code>${esc(r.solution)}</code></pre><p>${inline(r.explain)}</p>`;
+  const check = async () => {
+    $("#verdict").innerHTML = '<p class="sub">Checking ...</p>';
+    const r = await api("/api/check", { id, sql: ta.value });
+    if (r.error) { $("#verdict").innerHTML = box("bad", "SQL error", esc(r.error)); $("#out").innerHTML = ""; return; }
+    $("#out").innerHTML = r.result ? "<h3>Your result</h3>" + table(r.result) : "";
+    if (!r.correct) {
+      const nudge = r.attempts >= 3 ? "<p>Three misses. Take the hint, or look at the solution and retype it from memory.</p>" : "";
+      $("#verdict").innerHTML = box("bad", "Not yet", `<ul>${r.feedback.map(f => `<li>${esc(f)}</li>`).join("")}</ul>${nudge}`);
+      return;
+    }
+    delete drafts[id];
+    const when = r.interval === 1 ? "tomorrow" : `in ${r.interval} days`;
+    const rateRow = r.can_rate ? `<div class="bar"><span>How did it feel?</span>${[1, 2, 3].map(i => `<button data-rate="${i}" class="${i === r.rating ? "sel" : ""}">${RATING[i]}</button>`).join("")}
+        <span class="sub" id="when">Next review ${when}.</span></div>` : `<p>${esc(r.note || "")}</p>`;
+    $("#verdict").innerHTML = box("good", "Correct", rateRow + `<div class="bar"><button class="primary" id="next">${ctx.standalone ? "Back to list" : "Next"}</button></div>`);
+    $("#help").innerHTML = showSolution(r) + '<p class="sub">Compare with yours. Different but correct is fine; note anything the reference does more simply.</p>';
+    $$("[data-rate]").forEach(b => b.onclick = async () => {
+      const x = await api("/api/rate", { type: "drill", id, rating: +b.dataset.rate });
+      $$("[data-rate]").forEach(o => o.classList.toggle("sel", o === b));
+      $("#when").textContent = `Next review ${x.interval === 1 ? "tomorrow" : "in " + x.interval + " days"}.`;
+    });
+    $("#next").onclick = leave;
+    $("#next").focus();
+  };
+  $("#run").onclick = run;
+  $("#check").onclick = check;
+  sqlEditor(ta, run, check);
+  $("#hint").onclick = async () => { const r = await api("/api/hint", { id }); $("#help").innerHTML = box("hint", "Hint", " " + inline(r.hint)); };
+  $("#reveal").onclick = async () => {
+    const r = await api("/api/reveal", { id });
+    $("#help").innerHTML = showSolution(r) + box("info", "Now", " Clear the editor and type it out from memory, then check it. This drill comes back tomorrow.");
+  };
+}
+
+// ---------------------------------------------------------------- Lessons
+async function renderLessonBody(el, level, footer, after) {
+  const l = await api("/api/lesson?level=" + level);
+  el.innerHTML = `<div class="card doc">${md(l.markdown)}${footer || ""}</div>`;
+  api("/api/lesson_read", { level });
+  if (after) after();
+}
+async function renderLessons(el, arg) {
+  if (!S) await refresh();
+  const cur = +arg || (S.levels.find(l => l.solved < l.total && !l.skipped) || S.levels[0]).id;
+  el.innerHTML = `<h1>Lessons</h1><p class="sub">Five minutes of reading per level. The learning happens in the drills.</p>
+    <div class="split"><div class="side">${S.levels.map(l => `<button class="${l.id === cur ? "sel" : ""}" onclick="go('lessons', ${l.id})">${l.id}. ${esc(l.name)}</button>`).join("")}</div><div id="doc"></div></div>`;
+  await renderLessonBody($("#doc"), cur, `<div class="bar"><button class="primary" onclick="go('drills', ${cur})">Go to the level ${cur} drills</button></div>`);
+}
+
+// ---------------------------------------------------------------- Playground
+async function renderPlay(el) {
+  if (!S) await refresh();
+  el.innerHTML = `<h1>Playground</h1>
+    <p class="sub">Run anything. Each run starts from a fresh copy of the database, so INSERT / UPDATE / DELETE / CREATE are safe but do not persist: put all statements of an experiment in one run.</p>
+    <div class="bar"><label>Database <select id="db">${S.databases.map(n => `<option ${n === playDb ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
+      <button class="primary" id="run">Run <kbd>Ctrl</kbd> <kbd>Enter</kbd></button><span class="sub">Open Schema (top right) for the table list.</span></div>
+    <textarea class="sql" id="sql" spellcheck="false" style="min-height:260px"></textarea>
+    <div id="out" style="margin-top:12px"></div>`;
+  const ta = $("#sql");
+  ta.value = localStorage.getItem("dojo.play") || "SELECT *\nFROM lots\nLIMIT 10;";
+  ta.oninput = () => localStorage.setItem("dojo.play", ta.value);
+  const run = async () => { $("#out").innerHTML = '<p class="sub">Running ...</p>'; $("#out").innerHTML = table(await api("/api/run", { sql: ta.value, db: playDb })); };
+  $("#run").onclick = run;
+  $("#db").onchange = e => { playDb = e.target.value; if ($("#schema").classList.contains("open")) drawSchema(); };
+  sqlEditor(ta, run);
+}
+
+// ---------------------------------------------------------------- Projects
+async function renderProjects(el, arg) {
+  const list = await api("/api/projects");
+  if (!list.length) { el.innerHTML = "<h1>Projects</h1><p>No project files found.</p>"; return; }
+  const cur = list.find(p => p.file === arg) || list[0];
+  const doc = await api("/api/project?file=" + encodeURIComponent(cur.file));
+  el.innerHTML = `<h1>Projects</h1><p class="sub">Open-ended work on the same data. Write your queries in the Playground and save them as .sql files in the projects\\my_work folder.</p>
+    <div class="split"><div class="side">${list.map(p => `<button class="${p.file === cur.file ? "sel" : ""}" data-f="${esc(p.file)}">${esc(p.title)}</button>`).join("")}</div>
+    <div class="card doc">${md(doc.markdown)}</div></div>`;
+  $$("[data-f]").forEach(b => b.onclick = () => go("projects", b.dataset.f));
+}
+
+// ---------------------------------------------------------------- Schema drawer
+async function drawSchema() {
+  const el = $("#schema");
+  const db = route().name === "play" ? playDb : "practice.db";
+  el.innerHTML = '<p class="sub">Loading ...</p>';
+  const tables = schemaCache[db] || (schemaCache[db] = await api("/api/schema?db=" + encodeURIComponent(db)));
+  el.innerHTML = `<h3 style="margin-top:0">${esc(db)}</h3><p class="sub" style="font-size:12.5px">The data is synthetic. Its "today" is 2026-06-30.</p>` +
+    tables.map(t => `<details><summary>${esc(t.name)} <span>${t.kind === "view" ? "view" : t.rows.toLocaleString() + " rows"}</span></summary>
+      ${t.columns.map(c => `<div class="col"><span class="mono">${esc(c.name)}</span><i>${esc(c.type.toLowerCase())}${c.pk ? " · PK" : ""}${c.fk ? " → " + esc(c.fk) : ""}</i></div>`).join("")}
+      <button class="ghost" data-t="${esc(t.name)}">Preview 5 rows</button><div class="prev"></div></details>`).join("");
+  $$("[data-t]", el).forEach(b => b.onclick = async () => {
+    const res = await api("/api/run", { sql: `SELECT * FROM "${b.dataset.t.replace(/"/g, '""')}" LIMIT 5`, db });
+    b.nextElementSibling.innerHTML = table({ ...res, ms: undefined });
+  });
+}
+$("#schemaBtn").onclick = () => { const el = $("#schema"); el.classList.toggle("open"); if (el.classList.contains("open")) drawSchema(); };
+
+render();
+</script>
+</body>
+</html>
